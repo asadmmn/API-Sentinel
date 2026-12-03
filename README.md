@@ -1,57 +1,48 @@
 # API Sentinel
 
-**Monitor with confidence.** API Sentinel is a responsive API reliability dashboard showcase.
+**Monitor with confidence.** API Sentinel is a responsive API reliability dashboard with a Laravel backend foundation.
 
-## Live demo
+## Live frontend demo
 
 [Open API Sentinel on GitHub Pages](https://asadmmn.github.io/API-Sentinel/)
 
-## Frontend showcase functionality
+## Frontend showcase
 
-- Overview dashboard with monitor counts, average response-time and uptime summary
-- Endpoint inventory with status, uptime, latency, and recent check history
-- Search monitors by name or endpoint
-- Add monitors with URL validation
-- Pause and resume individual monitors
-- Delete monitors
-- Run a simulated check to update response times and recent history
-- Reset the workspace to its original demo data
-- Persist monitor changes in browser local storage
-- Responsive layout for desktop, tablet, and mobile
+- Overview dashboard with monitor counts, uptime, and response-time summaries
+- Search, add, pause, resume, delete, and reset monitors
+- Simulated checks and recent history
+- Browser-local persistence
+- Responsive desktop, tablet, and mobile layout
 
-## Run locally
-
+Run locally:
 ```bash
 npm install
 npm run dev
 ```
 
-Build and preview:
+## Backend (Laravel 12)
 
-```bash
-npm run build
-npm run preview
-```
+The `backend/` directory contains the Laravel REST API and scheduled monitoring worker foundation.
 
-## Honest implementation boundary
+- Sanctum bearer-token authentication and per-user monitor ownership
+- Monitor CRUD, pause/resume, check history, and incident history endpoints
+- Scheduled server-side HTTP checks with configurable intervals and timeouts
+- Persistent check results and automatic incident open/resolve lifecycle
+- Backend CI workflow for Composer validation, migrations, and feature tests
 
-GitHub Pages hosts static files only. This release is a **client-side interactive showcase** and its sample uptime, incident, and check data are illustrative. Add, pause, resume, delete, reset, and simulated-check actions are saved locally in the visitor's browser. The demo does **not** make scheduled requests to monitored APIs, send alerts, or provide real uptime guarantees.
+See [backend setup and API documentation](backend/README.md).
 
-Real monitoring requires a separately hosted backend because browsers cannot reliably monitor arbitrary APIs (many endpoints block cross-origin requests, and a visitor's browser cannot run checks continuously when the page is closed).
+## Important implementation boundary
 
-## Planned production architecture
-
-- **Frontend:** React, TypeScript, Vite (this repository)
-- **Backend:** Laravel REST API for monitor configuration, users, incidents, and check history
-- **Monitoring worker:** scheduled server-side HTTP checks with timeouts, retries, and configurable intervals
-- **Database:** persistent monitor, result, incident, and notification records
-- **Alerts:** email and webhook notifications with delivery logs
-
-A production dashboard will display real check results only after the backend worker has completed and stored the checks.
+The GitHub Pages dashboard is still a client-side showcase and does not call the Laravel API yet. Its sample data and simulated checks are illustrative. Real monitoring requires deploying the backend to a PHP host, configuring its database and scheduler, and then integrating the frontend with a secure user authentication flow. Never embed a privileged backend token in browser code.
 
 ## Deployment
 
-GitHub Actions builds the Vite application and deploys the `dist` directory to GitHub Pages on pushes to `main`. The Vite base path is configured for this repository's project URL.
+GitHub Actions builds the Vite frontend and deploys `dist/` to GitHub Pages. The Vite base path is configured for this repository's project URL. Backend CI runs separately when backend files change.
+
+## Security
+
+The backend includes basic private-network URL rejection, but public production deployment still requires a hardened egress proxy/firewall, HTTPS, rate limiting, secrets management, backups, and explicit CORS configuration. See the backend README before exposing the API publicly.
 
 ## License
 
