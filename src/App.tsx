@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, Check,
-  ChevronDown, CircleHelp, Clock3, Code2, Command, ExternalLink, Globe2,
+  ChevronDown, CircleHelp, Clock3, Code2, ExternalLink, Globe2,
   LayoutDashboard, MoreHorizontal, Pause, Plus, Radio, RefreshCw, Search,
-  Settings2, ShieldCheck, Signal, Zap, X
+  Settings2, ShieldCheck, Signal, Trash2, Zap, X
 } from 'lucide-react';
 
 type Monitor = {
@@ -42,7 +42,17 @@ function UptimeChart() {
 }
 
 function App() {
-  const [monitors, setMonitors] = useState(initialMonitors);
+  const [monitors, setMonitors] = useState<Monitor[]>(() => {
+    try {
+      const saved = localStorage.getItem('api-sentinel-monitors');
+      return saved ? JSON.parse(saved) as Monitor[] : initialMonitors;
+    } catch {
+      return initialMonitors;
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('api-sentinel-monitors', JSON.stringify(monitors)); } catch { /* storage may be unavailable */ }
+  }, [monitors]);
   const [activeNav, setActiveNav] = useState('Overview');
   const [range, setRange] = useState('7 days');
   const [showModal, setShowModal] = useState(false);
@@ -57,10 +67,16 @@ function App() {
   const avgLatency = Math.round(monitors.filter(m => m.status !== 'Paused').reduce((a,m)=>a+m.latency,0) / Math.max(1,monitors.filter(m=>m.status !== 'Paused').length));
 
   function refresh() {
-    setLastChecked('just now');
-    setMonitors(old => old.map(m => m.status === 'Paused' ? m : { ...m, latency: Math.max(48, m.latency + Math.round((Math.random() - .5) * 46)) }));
-    setNotice('Monitor data refreshed');
-    window.setTimeout(() => setNotice(''), 2400);
+    const checkedAt = new Date();
+    setLastChecked(checkedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    setMonitors(old => old.map(m => {
+      if (m.status === 'Paused') return m;
+      const latency = Math.max(45, m.latency + Math.round((Math.random() - .5) * 110));
+      const status = latency > 750 ? 'Degraded' : 'Operational';
+      return { ...m, latency, status, history: [...m.history.slice(-23), status === 'Degraded' ? 0 : 1] };
+    }));
+    setNotice('Demo check completed — values are simulated');
+    window.setTimeout(() => setNotice(''), 3000);
   }
   function addMonitor(e: React.FormEvent) {
     e.preventDefault();
@@ -72,6 +88,17 @@ function App() {
   }
   function toggleMonitor(id: number) {
     setMonitors(old => old.map(m => m.id === id ? { ...m, status: m.status === 'Paused' ? 'Operational' : 'Paused' } : m));
+  }
+  function deleteMonitor(id: number) {
+    setMonitors(old => old.filter(m => m.id !== id));
+    setNotice('Monitor removed from this browser');
+    window.setTimeout(() => setNotice(''), 2400);
+  }
+  function resetDemo() {
+    setMonitors(initialMonitors);
+    setSearch('');
+    setNotice('Demo workspace reset');
+    window.setTimeout(() => setNotice(''), 2400);
   }
 
   return <div className="app-shell">
@@ -106,7 +133,7 @@ function App() {
       <div className="page-content">
         <div className="page-heading">
           <div><div className="eyebrow"><span className="eyebrow-line"/> MONITORING CENTER</div><h1>{activeNav === 'Overview' ? 'Good morning, Abdul' : activeNav}</h1><p>Here’s what’s happening with your APIs today.</p></div>
-          <div className="heading-actions"><button className="button button-quiet" onClick={refresh}><RefreshCw size={15}/> Refresh</button><button className="button button-primary" onClick={()=>setShowModal(true)}><Plus size={16}/> Add monitor</button></div>
+          <div className="heading-actions"><button className="button button-quiet" onClick={resetDemo}><RefreshCw size={15}/> Reset demo</button><button className="button button-quiet" onClick={refresh}><Activity size={15}/> Run demo check</button><button className="button button-primary" onClick={()=>setShowModal(true)}><Plus size={16}/> Add monitor</button></div>
         </div>
 
         <div className="summary-strip"><div className="summary-left"><span className="pulse-dot"/> LIVE MONITORING <span className="summary-separator"/> Last checked {lastChecked}</div><div className="summary-right"><span><span className="legend-dot green"/> Operational</span><span><span className="legend-dot amber"/> Degraded</span><span><span className="legend-dot gray"/> Paused</span></div></div>
@@ -134,7 +161,7 @@ function App() {
 
         <section className="panel monitors-panel">
           <div className="panel-heading monitor-heading"><div><h2>Your monitors <span className="count-pill">{monitors.length}</span></h2><p>Keep an eye on every endpoint that matters.</p></div><div className="monitor-tools"><label className="search-box"><Search size={15}/><input placeholder="Search monitors..." value={search} onChange={e=>setSearch(e.target.value)}/><kbd>⌘ K</kbd></label><button className="button button-outline" onClick={()=>setShowModal(true)}><Plus size={14}/> New monitor</button></div></div>
-          <div className="table-scroll"><table><thead><tr><th>MONITOR</th><th>STATUS</th><th>UPTIME (30D)</th><th>RESPONSE TIME</th><th>LAST 24 HOURS</th><th></th></tr></thead><tbody>{filtered.map(m=><tr key={m.id}><td><div className="monitor-name"><span className="method-badge">{m.method}</span><div><strong>{m.name}</strong><small>{m.url}</small></div></div></td><td><span className={`status-pill ${m.status.toLowerCase()}`}><i/>{m.status}</span></td><td><strong className="table-uptime">{m.uptime}</strong></td><td><strong className="latency">{m.latency} <small>ms</small></strong></td><td><Sparkline values={m.history} color={m.status === 'Degraded' ? '#e6ad62' : '#67d6b2'}/></td><td><button className="row-menu" aria-label={m.status === 'Paused' ? 'Resume monitor' : 'Pause monitor'} title={m.status === 'Paused' ? 'Resume monitor' : 'Pause monitor'} onClick={()=>toggleMonitor(m.id)}>{m.status === 'Paused' ? <RefreshCw size={15}/> : <Pause size={15}/>}</button></td></tr>)}</tbody></table>{filtered.length === 0 && <div className="empty-state">No monitors match “{search}”.</div>}</div>
+          <div className="table-scroll"><table><thead><tr><th>MONITOR</th><th>STATUS</th><th>UPTIME (30D)</th><th>RESPONSE TIME</th><th>LAST 24 HOURS</th><th></th></tr></thead><tbody>{filtered.map(m=><tr key={m.id}><td><div className="monitor-name"><span className="method-badge">{m.method}</span><div><strong>{m.name}</strong><small>{m.url}</small></div></div></td><td><span className={`status-pill ${m.status.toLowerCase()}`}><i/>{m.status}</span></td><td><strong className="table-uptime">{m.uptime}</strong></td><td><strong className="latency">{m.latency} <small>ms</small></strong></td><td><Sparkline values={m.history} color={m.status === 'Degraded' ? '#e6ad62' : '#67d6b2'}/></td><td><div className="row-actions"><button className="row-menu" aria-label={m.status === 'Paused' ? 'Resume monitor' : 'Pause monitor'} title={m.status === 'Paused' ? 'Resume monitor' : 'Pause monitor'} onClick={()=>toggleMonitor(m.id)}>{m.status === 'Paused' ? <RefreshCw size={15}/> : <Pause size={15}/>}</button><button className="row-menu danger-action" aria-label={'Delete ' + m.name} title="Delete monitor" onClick={()=>deleteMonitor(m.id)}><Trash2 size={14}/></button></div></td></tr>)}</tbody></table>{filtered.length === 0 && <div className="empty-state">No monitors match “{search}”.</div>}</div>
           <div className="table-footer"><span>Showing <strong>{filtered.length}</strong> of <strong>{monitors.length}</strong> monitors</span><span>Checks every 60 seconds <span className="footer-live-dot"/></span></div>
         </section>
         <footer className="page-footer"><span>API Sentinel <span>·</span> Monitoring that keeps you one step ahead.</span><span><a href="https://github.com/asadmmn/API-Sentinel" target="_blank" rel="noreferrer"><Code2 size={13}/> Open source project</a><span>·</span> Demo data</span></footer>
@@ -142,7 +169,7 @@ function App() {
     </main>
 
     {notice && <div className="toast"><Check size={15}/>{notice}</div>}
-    {showModal && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowModal(false)}}><form className="modal" onSubmit={addMonitor}><div className="modal-head"><div><span className="modal-icon"><Plus size={17}/></span><h2>Add a monitor</h2><p>Start tracking a new API endpoint.</p></div><button type="button" className="icon-button" onClick={()=>setShowModal(false)} aria-label="Close"><X size={17}/></button></div><label>Monitor name<input autoFocus value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Customer API" required/></label><label>Endpoint URL<input value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://api.example.com/health" type="url" required/></label><div className="modal-note"><ShieldCheck size={15}/> Your endpoint will be added to this local demo workspace.</div><div className="modal-actions"><button type="button" className="button button-quiet" onClick={()=>setShowModal(false)}>Cancel</button><button type="submit" className="button button-primary"><Plus size={15}/> Add monitor</button></div></form></div>}
+    {showModal && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowModal(false)}}><form className="modal" onSubmit={addMonitor}><div className="modal-head"><div><span className="modal-icon"><Plus size={17}/></span><h2>Add a monitor</h2><p>Start tracking a new API endpoint.</p></div><button type="button" className="icon-button" onClick={()=>setShowModal(false)} aria-label="Close"><X size={17}/></button></div><label>Monitor name<input autoFocus value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Customer API" required/></label><label>Endpoint URL<input value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://api.example.com/health" type="url" required/></label><div className="modal-note"><ShieldCheck size={15}/> Monitor settings are saved in this browser. Checks are simulated in the static demo.</div><div className="modal-actions"><button type="button" className="button button-quiet" onClick={()=>setShowModal(false)}>Cancel</button><button type="submit" className="button button-primary"><Plus size={15}/> Add monitor</button></div></form></div>}
   </div>;
 }
 
