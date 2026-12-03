@@ -43,4 +43,4 @@ jobs:
       - name: Run database migrations
         run: php artisan migrate --force
       - name: Run feature tests
-        run: php artisan test
+        run: vendor/bin/phpunit
