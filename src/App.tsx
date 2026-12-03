@@ -156,7 +156,7 @@ function App() {
           </article>
           <article className="panel incident-panel">
             <div className="panel-heading"><div><h2>Recent incidents</h2><p>Latest service disruptions</p></div><button className="text-link" onClick={()=>setActiveNav('Incidents')}>View all <ArrowUpRight size={13}/></button></div>
-            <div className="incident-list">{incidents.map((item,i)=><div className="incident-item" key={item.title}><span className={`incident-icon ${item.tone}`}>{item.tone === 'amber' ? <AlertTriangle size={14}/> : <Check size={14}/>}</span><div className="incident-copy"><strong>{item.title}</strong><small>{item.time}</small></div><span className={`incident-state ${item.tone}`}>{item.state}</span></div>)}</div>
+            <div className="incident-list">{incidents.map(item=><div className="incident-item" key={item.title}><span className={`incident-icon ${item.tone}`}>{item.tone === 'amber' ? <AlertTriangle size={14}/> : <Check size={14}/>}</span><div className="incident-copy"><strong>{item.title}</strong><small>{item.time}</small></div><span className={`incident-state ${item.tone}`}>{item.state}</span></div>)}</div>
             <div className="incident-footer"><span className="incident-footer-icon"><Clock3 size={14}/></span><span>No other incidents in the selected period.</span></div>
           </article>
         </section>
