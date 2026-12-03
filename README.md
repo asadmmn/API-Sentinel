@@ -1,19 +1,23 @@
 # API Sentinel
 
-**Monitor with confidence.** API Sentinel is a reliability dashboard concept for tracking API availability, response times, and incidents in one focused workspace.
+**Monitor with confidence.** API Sentinel is a responsive API reliability dashboard showcase.
 
 ## Live demo
 
-[Open the GitHub Pages demo](https://asadmmn.github.io/API-Sentinel/)
+[Open API Sentinel on GitHub Pages](https://asadmmn.github.io/API-Sentinel/)
 
-## What the showcase includes
+## Frontend showcase functionality
 
-- Responsive monitoring overview with uptime and latency metrics
-- Endpoint inventory with operational, degraded, and paused states
-- Recent incident timeline
-- Uptime history visualization
-- Search, refresh simulation, pause/resume controls, and an add-monitor flow
-- React + TypeScript + Vite frontend
+- Overview dashboard with monitor counts, average response-time and uptime summary
+- Endpoint inventory with status, uptime, latency, and recent check history
+- Search monitors by name or endpoint
+- Add monitors with URL validation
+- Pause and resume individual monitors
+- Delete monitors
+- Run a simulated check to update response times and recent history
+- Reset the workspace to its original demo data
+- Persist monitor changes in browser local storage
+- Responsive layout for desktop, tablet, and mobile
 
 ## Run locally
 
@@ -22,30 +26,32 @@ npm install
 npm run dev
 ```
 
-Create a production build:
+Build and preview:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Current implementation status
+## Honest implementation boundary
 
-This repository currently contains the **frontend showcase**. It uses clearly illustrative demo data; refresh, add-monitor, and pause/resume interactions run in the browser and do not contact real endpoints yet.
+GitHub Pages hosts static files only. This release is a **client-side interactive showcase** and its sample uptime, incident, and check data are illustrative. Add, pause, resume, delete, reset, and simulated-check actions are saved locally in the visitor's browser. The demo does **not** make scheduled requests to monitored APIs, send alerts, or provide real uptime guarantees.
 
-The planned production architecture is:
+Real monitoring requires a separately hosted backend because browsers cannot reliably monitor arbitrary APIs (many endpoints block cross-origin requests, and a visitor's browser cannot run checks continuously when the page is closed).
 
-- **Frontend:** React, TypeScript, Vite
-- **Backend:** Laravel REST API
-- **Monitoring workers:** scheduled HTTP checks with configurable intervals and timeouts
-- **Persistence:** relational database for monitors, check results, incidents, and notification preferences
-- **Alerts:** email and webhook delivery with retry handling
+## Planned production architecture
 
-The next engineering milestone is the Laravel API and monitoring check runner. A real uptime result must only be shown after a server-side HTTP check has completed and been stored.
+- **Frontend:** React, TypeScript, Vite (this repository)
+- **Backend:** Laravel REST API for monitor configuration, users, incidents, and check history
+- **Monitoring worker:** scheduled server-side HTTP checks with timeouts, retries, and configurable intervals
+- **Database:** persistent monitor, result, incident, and notification records
+- **Alerts:** email and webhook notifications with delivery logs
+
+A production dashboard will display real check results only after the backend worker has completed and stored the checks.
 
 ## Deployment
 
-The GitHub Actions workflow builds the Vite app and deploys the `dist` directory to GitHub Pages on every push to `main`. The Vite base path is configured for this repository's project page.
+GitHub Actions builds the Vite application and deploys the `dist` directory to GitHub Pages on pushes to `main`. The Vite base path is configured for this repository's project URL.
 
 ## License
 
