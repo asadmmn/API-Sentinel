@@ -64,6 +64,8 @@ function App() {
 
   const filtered = useMemo(() => monitors.filter(m => `${m.name} ${m.url}`.toLowerCase().includes(search.toLowerCase())), [monitors, search]);
   const online = monitors.filter(m => m.status === 'Operational').length;
+  const degraded = monitors.filter(m => m.status === 'Degraded').length;
+  const avgUptime = monitors.length ? (monitors.reduce((total, m) => total + Number.parseFloat(m.uptime), 0) / monitors.length).toFixed(2) : '0.00';
   const avgLatency = Math.round(monitors.filter(m => m.status !== 'Paused').reduce((a,m)=>a+m.latency,0) / Math.max(1,monitors.filter(m=>m.status !== 'Paused').length));
 
   function refresh() {
@@ -128,7 +130,7 @@ function App() {
     <main className="main-area">
       <header className="topbar">
         <div className="breadcrumbs"><span>Workspace</span><span className="crumb-slash">/</span><strong>{activeNav}</strong></div>
-        <div className="top-actions"><div className="system-status"><span/> All systems operational</div><button className="icon-button" aria-label="Notifications"><Bell size={17}/><i/></button><div className="top-avatar">AQ</div></div>
+        <div className="top-actions"><div className="system-status"><span style={{background: degraded ? "#e6ad62" : "#67d6b2"}}/> {degraded ? `${degraded} monitor${degraded === 1 ? "" : "s"} degraded` : "All monitored services operational"}</div><button className="icon-button" aria-label="Notifications"><Bell size={17}/><i/></button><div className="top-avatar">AQ</div></div>
       </header>
       <div className="page-content">
         <div className="page-heading">
@@ -140,15 +142,15 @@ function App() {
 
         <section className="metric-grid">
           <article className="metric-card"><div className="metric-top"><span>Monitors online</span><span className="metric-icon green-icon"><ShieldCheck size={17}/></span></div><div className="metric-value">{online}<small> / {monitors.length}</small></div><div className="metric-foot"><span className="positive"><ArrowUpRight size={13}/> 2.4%</span><span>vs. last week</span></div></article>
-          <article className="metric-card"><div className="metric-top"><span>Average uptime</span><span className="metric-icon blue-icon"><Signal size={17}/></span></div><div className="metric-value">99.84<small>%</small></div><div className="metric-foot"><span className="positive"><ArrowUpRight size={13}/> 0.08%</span><span>vs. last week</span></div></article>
+          <article className="metric-card"><div className="metric-top"><span>Average uptime</span><span className="metric-icon blue-icon"><Signal size={17}/></span></div><div className="metric-value">{avgUptime}<small>%</small></div><div className="metric-foot"><span className="positive"><ArrowUpRight size={13}/> 0.08%</span><span>vs. last week</span></div></article>
           <article className="metric-card"><div className="metric-top"><span>Avg. response time</span><span className="metric-icon purple-icon"><Zap size={17}/></span></div><div className="metric-value">{avgLatency}<small> ms</small></div><div className="metric-foot"><span className="negative"><ArrowDownRight size={13}/> 12 ms</span><span>vs. last week</span></div></article>
-          <article className="metric-card"><div className="metric-top"><span>Active incidents</span><span className="metric-icon amber-icon"><AlertTriangle size={17}/></span></div><div className="metric-value">1</div><div className="metric-foot"><span className="neutral">Needs attention</span><span>1 investigating</span></div></article>
+          <article className="metric-card"><div className="metric-top"><span>Active incidents</span><span className="metric-icon amber-icon"><AlertTriangle size={17}/></span></div><div className="metric-value">{degraded}</div><div className="metric-foot"><span className={degraded ? "neutral" : "positive"}>{degraded ? "Needs attention" : "No active issues"}</span><span>{degraded} degraded</span></div></article>
         </section>
 
         <section className="content-grid">
           <article className="panel uptime-panel">
             <div className="panel-heading"><div><h2>Uptime overview</h2><p>Service availability over time</p></div><div className="select-wrap"><select value={range} onChange={e=>setRange(e.target.value)} aria-label="Uptime date range"><option>24 hours</option><option>7 days</option><option>30 days</option></select><ChevronDown size={13}/></div></div>
-            <div className="uptime-highlight"><div><strong>99.84%</strong><span>overall uptime</span></div><div className="uptime-trend"><ArrowUpRight size={15}/> 0.08% <small>this week</small></div></div>
+            <div className="uptime-highlight"><div><strong>{avgUptime}%</strong><span>average configured uptime</span></div><div className="uptime-trend"><ArrowUpRight size={15}/> 0.08% <small>this week</small></div></div>
             <UptimeChart/>
             <div className="chart-foot"><span><i className="chart-key"/> Uptime</span><span>Target: 99.9%</span><span>Timezone: UTC</span></div>
           </article>
